@@ -103,7 +103,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 function load(){
  try{const s=localStorage.getItem(KEY);if(s){const p=JSON.parse(s);if(p&&p.days)return p}}catch(e){}
  let old={};try{old=JSON.parse(localStorage.getItem(OLD)||"{}")}catch(e){}
- return {days:DAYS.map(d=>({id:"d"+d.n,base:true,tasks:d.tasks.map((t,i)=>({id:"t"+d.n+"_"+i,t:t,done:!!old[d.n+"-"+i]}))}))};
+ return {days:[]};
 }
 let plan=load();
 let saveT,pushT,pending=false,user=null,lastSync=null;
@@ -222,7 +222,7 @@ async function onUser(u,fresh){
  const {data,error}=await sb.from("user_data").select("data,updated_at").eq("user_id",u.id).maybeSingle();
  if(error){flash("⚠ مش قادر يوصل للحساب",true)}
  else if(data&&data.data&&data.data.days){plan=data.data;lastSync=data.updated_at;try{localStorage.setItem(KEY,JSON.stringify(plan))}catch(e){}}
- else{await push();if(!pending)toast("نقلت علاماتك ومهامك لحسابك ✅")}
+ else{plan={days:[]};try{localStorage.setItem(KEY,JSON.stringify(plan))}catch(e){}await push();if(!pending)toast("حسابك جاهز، ابدأ ضيف أيامك ومهامك ✨")}
  $("uem").textContent=u.email;$("ubar").style.display="flex";$("auth").classList.remove("show");render();
 }
 async function pull(){
