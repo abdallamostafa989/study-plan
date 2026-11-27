@@ -52,10 +52,38 @@ label .del:hover{opacity:1;background:var(--line)}
 .saved{font-size:12px;color:var(--acc);opacity:0;transition:opacity .4s}
 .saved.show{opacity:1}
 .empty{color:var(--mute);font-size:14px;padding:6px 0}
+
+#auth{position:fixed;inset:0;z-index:50;background:var(--bg);display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#auth.show{display:flex}
+.acard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 22px;width:100%;max-width:380px;box-shadow:0 6px 30px rgba(47,111,94,.12);animation:pop .4s cubic-bezier(.2,.9,.3,1.2)}
+.acard h2{margin:0 0 4px;font-size:22px}
+.acard p{margin:0 0 16px;color:var(--mute);font-size:14px}
+.tabs{display:flex;background:var(--bg);border-radius:12px;padding:4px;margin-bottom:14px}
+.tabs button{flex:1;font:inherit;border:0;background:none;padding:8px;border-radius:9px;cursor:pointer;color:var(--mute);transition:.2s}
+.tabs button.on{background:var(--card);color:var(--acc);font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.acard input{display:block;width:100%;height:auto;font:inherit;font-size:16px;padding:11px 13px;margin:0 0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);direction:ltr;text-align:left;transition:border-color .2s,box-shadow .2s}
+.acard input:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 3px var(--acc2)}
+.acard .go{width:100%;font:inherit;font-size:16px;background:var(--acc);color:#fff;border:0;border-radius:10px;padding:12px;cursor:pointer;transition:transform .15s,filter .2s}
+.acard .go:hover{filter:brightness(1.1)}.acard .go:active{transform:scale(.97)}.acard .go[disabled]{opacity:.6;cursor:wait}
+.aerr{color:#b3372f;font-size:14px;min-height:20px;margin:2px 0 8px}
+.ubar{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin:0 0 10px}
+.ubar b{direction:ltr;unicode-bidi:embed;color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ubar button{font:inherit;font-size:13px;background:none;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:3px 10px;cursor:pointer;flex:none}
+.saved.err{color:#b3372f}
 </style>
 </head>
 <body>
+<div id="auth"><form class="acard" id="aform">
+<h2>📅 جدول المذاكرة</h2>
+<p>سجّل دخول عشان علاماتك ومهامك تتحفظ على حسابك وتفتحها من أي موبايل أو لاب.</p>
+<div class="tabs"><button type="button" id="tin" class="on">دخول</button><button type="button" id="tup">حساب جديد</button></div>
+<input type="email" id="aem" placeholder="الإيميل" autocomplete="email" required>
+<input type="password" id="apw" placeholder="الباسورد (6 حروف على الأقل)" autocomplete="current-password" minlength="6" required>
+<div class="aerr" id="aerr"></div>
+<button class="go" id="ago" type="submit">دخول</button>
+</form></div>
 <header>
+<div class="ubar" id="ubar" style="display:none"><span>👤 <b id="uem"></b></span><button type="button" id="lo">خروج</button></div>
 <h1>📅 جدول المذاكرة</h1>
 <p class="sub" id="sub"></p><div class="saved" id="saved">✓ اتحفظ تلقائي</div>
 <div class="bar"><i id="fill"></i></div>
@@ -64,6 +92,7 @@ label .del:hover{opacity:1;background:var(--line)}
 <main id="app"></main>
 <canvas id="cv"></canvas>
 <div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 const DAYS=[{"n": 1, "date": "الجمعة 27 نوفمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 2, "date": "السبت 28 نوفمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 3, "date": "الأحد 29 نوفمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 4, "date": "الإثنين 30 نوفمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 5, "date": "التلات 1 ديسمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 6, "date": "الأربع 2 ديسمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 7, "date": "الخميس 3 ديسمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 8, "date": "الجمعة 4 ديسمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 9, "date": "السبت 5 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Database: ساعة"]}, {"n": 10, "date": "الأحد 6 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Database: ساعة"]}, {"n": 11, "date": "الإثنين 7 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Database: ساعة"]}, {"n": 12, "date": "التلات 8 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Database: ساعة"]}, {"n": 13, "date": "الأربع 9 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Database: ساعة"]}, {"n": 14, "date": "الخميس 10 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Database: ساعة"]}, {"n": 15, "date": "الجمعة 11 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Database: ساعة"]}, {"n": 16, "date": "السبت 12 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Logic: ساعة"]}, {"n": 17, "date": "الأحد 13 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Logic: ساعة"]}, {"n": 18, "date": "الإثنين 14 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Logic: ساعة"]}, {"n": 19, "date": "التلات 15 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Logic: ساعة"]}, {"n": 20, "date": "الأربع 16 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Logic: ساعة"]}, {"n": 21, "date": "الخميس 17 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Logic: ساعة"]}, {"n": 22, "date": "الجمعة 18 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Software: ساعة"]}, {"n": 23, "date": "السبت 19 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Software: ساعة"]}, {"n": 24, "date": "الأحد 20 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Software: ساعة"]}, {"n": 25, "date": "الإثنين 21 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Software: ساعة"]}, {"n": 26, "date": "التلات 22 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Software: ساعة"]}, {"n": 27, "date": "الأربع 23 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Web: ساعة"]}, {"n": 28, "date": "الخميس 24 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Web: ساعة"]}, {"n": 29, "date": "الجمعة 25 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Web: ساعة"]}, {"n": 30, "date": "السبت 26 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Web: ساعة"]}, {"n": 31, "date": "الأحد 27 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Web: ساعة"]}];
 const START=new Date(2026,10,27);
@@ -77,9 +106,18 @@ function load(){
  return {days:DAYS.map(d=>({id:"d"+d.n,base:true,tasks:d.tasks.map((t,i)=>({id:"t"+d.n+"_"+i,t:t,done:!!old[d.n+"-"+i]}))}))};
 }
 let plan=load();
-let saveT;
+let saveT,pushT,pending=false,user=null,lastSync=null;
+const sb=window.supabase.createClient("https://fnrhzkvjzhstdgtiezyx.supabase.co","sb_publishable_op_oTprdbubrAqTEiUaYcQ_Oa7H49Ss",{auth:{persistSession:true,autoRefreshToken:true}});
+function flash(msg,err){const s=document.getElementById("saved");s.textContent=msg;s.classList.toggle("err",!!err);s.classList.add("show");clearTimeout(saveT);saveT=setTimeout(()=>s.classList.remove("show"),err?4000:1500)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(plan))}catch(e){}
- const s=document.getElementById("saved");s.classList.add("show");clearTimeout(saveT);saveT=setTimeout(()=>s.classList.remove("show"),1500)}
+ if(user){flash("… بيتحفظ على حسابك");clearTimeout(pushT);pending=true;pushT=setTimeout(push,500)}else flash("✓ اتحفظ")}
+async function push(){
+ if(!user)return;
+ const snap=JSON.parse(JSON.stringify(plan));
+ const {data,error}=await sb.from("user_data").upsert({user_id:user.id,data:snap,updated_at:new Date().toISOString()}).select("updated_at").single();
+ if(error){flash("⚠ مش قادر يحفظ على الحساب، هيحاول تاني",true);pushT=setTimeout(push,5000);return}
+ lastSync=data.updated_at;pending=false;flash("☁ اتحفظ على حسابك")
+}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 const JOKES=["ايوه يا وحش! 🔥","الدكتور لو شافك هيديك الدرجة النهائية 😂","برافو! كده الغلاسة خلصت 😎","اللي يذاكر يضحك آخر حاجة 🤓","مش ممكن! حد يلحقني 🤯","كمّل يا عم، انت ماشي زي الصاروخ 🚀","شاي وكنافة على ضمانتي 🍵","نص الكلية بقت في جيبك 💪","بطل بطل، سيبلنا حاجة نذاكرها 😅","اتعمل بشرف 🫡","ده انت جامد على فكرة 🦾","الإنجاز ده يستاهل قهوة ☕"];
 const FULL=["اليوم خلص كله! روح نام وانت مرتاح 😴🎉","كله خلص النهارده! انت اسطورة 👑","يوم كامل مخلّص، الكلية بتترعش 🫨"];
@@ -153,7 +191,53 @@ function tick(){
   if(p.e){cx.font="22px serif";cx.fillText(p.e,p.x,p.y)}else{cx.fillStyle=p.c;cx.fillRect(p.x,p.y,p.r,p.r*1.6)}});
  if(P.length)requestAnimationFrame(tick);else{run=false;cx.clearRect(0,0,cv.width,cv.height)}
 }
-render();
+
+let mode="in";
+const $=id=>document.getElementById(id);
+function setMode(m){mode=m;$("tin").classList.toggle("on",m=="in");$("tup").classList.toggle("on",m=="up");$("ago").textContent=m=="in"?"دخول":"إنشاء حساب";$("apw").autocomplete=m=="in"?"current-password":"new-password";$("aerr").textContent=""}
+$("tin").onclick=()=>setMode("in");$("tup").onclick=()=>setMode("up");
+function errAr(e){const m=(e&&e.message||"").toLowerCase();
+ if(m.includes("invalid login"))return "الإيميل أو الباسورد غلط";
+ if(m.includes("already"))return "الإيميل ده متسجل قبل كده، جرب دخول";
+ if(m.includes("password"))return "الباسورد ضعيف، خليه 6 حروف على الأقل";
+ if(m.includes("valid email")||m.includes("invalid"))return "الإيميل مش مظبوط";
+ if(m.includes("rate")||m.includes("too many"))return "محاولات كتير، استنى شوية وجرب";
+ if(m.includes("fetch")||m.includes("network"))return "مفيش نت، جرب تاني";
+ return "حصلت مشكلة: "+(e&&e.message||"")}
+$("aform").onsubmit=async ev=>{ev.preventDefault();
+ const em=$("aem").value.trim(),pw=$("apw").value,b=$("ago");$("aerr").textContent="";b.disabled=true;
+ try{
+  let r;
+  if(mode=="in")r=await sb.auth.signInWithPassword({email:em,password:pw});
+  else r=await sb.auth.signUp({email:em,password:pw});
+  if(r.error)throw r.error;
+  if(!r.data.session){$("aerr").textContent="اتبعتلك إيميل تأكيد، افتحه وبعدين اعمل دخول";return}
+  await onUser(r.data.session.user,true);
+ }catch(e){$("aerr").textContent=errAr(e)}finally{b.disabled=false}};
+$("lo").onclick=async()=>{clearTimeout(pushT);if(pending)await push();await sb.auth.signOut();user=null;lastSync=null;pending=false;
+ try{localStorage.removeItem(KEY)}catch(e){}
+ plan=load();$("ubar").style.display="none";$("apw").value="";$("auth").classList.add("show")};
+async function onUser(u,fresh){
+ user=u;
+ const {data,error}=await sb.from("user_data").select("data,updated_at").eq("user_id",u.id).maybeSingle();
+ if(error){flash("⚠ مش قادر يوصل للحساب",true)}
+ else if(data&&data.data&&data.data.days){plan=data.data;lastSync=data.updated_at;try{localStorage.setItem(KEY,JSON.stringify(plan))}catch(e){}}
+ else{await push();if(!pending)toast("نقلت علاماتك ومهامك لحسابك ✅")}
+ $("uem").textContent=u.email;$("ubar").style.display="flex";$("auth").classList.remove("show");render();
+}
+async function pull(){
+ if(!user||pending)return;
+ const {data}=await sb.from("user_data").select("data,updated_at").eq("user_id",user.id).maybeSingle();
+ if(data&&data.updated_at!==lastSync&&data.data&&data.data.days&&!pending){plan=data.data;lastSync=data.updated_at;try{localStorage.setItem(KEY,JSON.stringify(plan))}catch(e){}const y=scrollY;render();scrollTo(0,y)}
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)pull()});
+addEventListener("online",()=>{if(pending)push()});
+async function init(){
+ const {data:{session}}=await sb.auth.getSession();
+ if(session){await onUser(session.user)}else{$("auth").classList.add("show")}
+}
+init();
 </script>
 </body>
 </html>
+
