@@ -77,10 +77,19 @@ label .del:hover{opacity:1;background:var(--line)}
 <h2>📅 جدول المذاكرة</h2>
 <p>سجّل دخول عشان علاماتك ومهامك تتحفظ على حسابك وتفتحها من أي موبايل أو لاب.</p>
 <div class="tabs"><button type="button" id="tin" class="on">دخول</button><button type="button" id="tup">حساب جديد</button></div>
+<input type="text" id="aun" placeholder="اسم المستخدم (3 حروف على الأقل)" autocomplete="username" minlength="3" maxlength="20" style="display:none">
 <input type="email" id="aem" placeholder="الإيميل" autocomplete="email" required>
 <input type="password" id="apw" placeholder="الباسورد (6 حروف على الأقل)" autocomplete="current-password" minlength="6" required>
 <div class="aerr" id="aerr"></div>
 <button class="go" id="ago" type="submit">دخول</button>
+</form><form class="acard" id="cform" style="display:none">
+<h2>📩 كود التأكيد</h2>
+<p id="cmsg">بعتنالك كود على الإيميل. اكتبه هنا.</p>
+<input type="text" id="cin" inputmode="numeric" autocomplete="one-time-code" placeholder="الكود" maxlength="8" style="direction:ltr;text-align:center;letter-spacing:6px;font-size:22px" required>
+<div class="aerr" id="cerr"></div>
+<button class="go" id="cgo" type="submit">تأكيد</button>
+<button type="button" id="cre" class="go" style="background:none;color:var(--mute);border:1px solid var(--line);margin-top:8px">ابعت الكود تاني</button>
+<button type="button" id="cback" class="go" style="background:none;color:var(--mute);border:none;margin-top:4px">رجوع</button>
 </form></div>
 <header>
 <div class="ubar" id="ubar" style="display:none"><span>👤 <b id="uem"></b></span><button type="button" id="lo">خروج</button></div>
@@ -194,9 +203,10 @@ function tick(){
 
 let mode="in";
 const $=id=>document.getElementById(id);
-function setMode(m){mode=m;$("tin").classList.toggle("on",m=="in");$("tup").classList.toggle("on",m=="up");$("ago").textContent=m=="in"?"دخول":"إنشاء حساب";$("apw").autocomplete=m=="in"?"current-password":"new-password";$("aerr").textContent=""}
+function setMode(m){mode=m;$("aun").style.display=m=="up"?"block":"none";$("aun").required=m=="up";$("tin").classList.toggle("on",m=="in");$("tup").classList.toggle("on",m=="up");$("ago").textContent=m=="in"?"دخول":"إنشاء حساب";$("apw").autocomplete=m=="in"?"current-password":"new-password";$("aerr").textContent=""}
 $("tin").onclick=()=>setMode("in");$("tup").onclick=()=>setMode("up");
 function errAr(e){const m=(e&&e.message||"").toLowerCase();
+ if(m.includes("not confirmed"))return "لازم تأكد الإيميل الأول بالكود";
  if(m.includes("invalid login"))return "الإيميل أو الباسورد غلط";
  if(m.includes("already"))return "الإيميل ده متسجل قبل كده، جرب دخول";
  if(m.includes("password"))return "الباسورد ضعيف، خليه 6 حروف على الأقل";
@@ -205,15 +215,29 @@ function errAr(e){const m=(e&&e.message||"").toLowerCase();
  if(m.includes("fetch")||m.includes("network"))return "مفيش نت، جرب تاني";
  return "حصلت مشكلة: "+(e&&e.message||"")}
 $("aform").onsubmit=async ev=>{ev.preventDefault();
- const em=$("aem").value.trim(),pw=$("apw").value,b=$("ago");$("aerr").textContent="";b.disabled=true;
+ const em=$("aem").value.trim(),pw=$("apw").value,un=$("aun").value.trim(),b=$("ago");$("aerr").textContent="";b.disabled=true;
  try{
   let r;
-  if(mode=="in")r=await sb.auth.signInWithPassword({email:em,password:pw});
-  else r=await sb.auth.signUp({email:em,password:pw});
+  if(mode=="in"){r=await sb.auth.signInWithPassword({email:em,password:pw});
+   if(r.error&&/not confirmed/i.test(r.error.message||"")){await sb.auth.resend({type:"signup",email:em});showCode(em);return}}
+  else{
+   if(!/^[A-Za-z0-9_.\u0600-\u06FF]{3,20}$/.test(un)){$("aerr").textContent="اسم المستخدم 3 لـ 20 حرف، حروف وأرقام و _ . بس";return}
+   r=await sb.auth.signUp({email:em,password:pw,options:{data:{username:un}}});
+   if(!r.error&&r.data.user&&r.data.user.identities&&r.data.user.identities.length==0){$("aerr").textContent="الإيميل ده متسجل قبل كده، جرب دخول";return}}
   if(r.error)throw r.error;
-  if(!r.data.session){$("aerr").textContent="اتبعتلك إيميل تأكيد، افتحه وبعدين اعمل دخول";return}
+  if(!r.data.session){showCode(em);return}
   await onUser(r.data.session.user,true);
  }catch(e){$("aerr").textContent=errAr(e)}finally{b.disabled=false}};
+let cEmail="";
+function showCode(em){cEmail=em;$("aform").style.display="none";$("cform").style.display="";$("cmsg").textContent="بعتنالك كود على "+em+". اكتبه هنا (شوف الـ Spam كمان).";$("cerr").textContent="";$("cin").value="";$("cin").focus()}
+$("cback").onclick=()=>{$("cform").style.display="none";$("aform").style.display=""};
+$("cre").onclick=async()=>{$("cerr").textContent="";const r=await sb.auth.resend({type:"signup",email:cEmail});$("cerr").textContent=r.error?errAr(r.error):"اتبعت كود جديد ✓"};
+$("cform").onsubmit=async ev=>{ev.preventDefault();const b=$("cgo");b.disabled=true;$("cerr").textContent="";
+ try{const r=await sb.auth.verifyOtp({email:cEmail,token:$("cin").value.trim(),type:"signup"});
+  if(r.error)throw r.error;if(!r.data.session)throw new Error("no session");
+  $("cform").style.display="none";$("aform").style.display="";$("apw").value="";
+  await onUser(r.data.session.user,true);
+ }catch(e){const m=(e.message||"").toLowerCase();$("cerr").textContent=(m.includes("expired")||m.includes("invalid"))?"الكود غلط أو خلص وقته":errAr(e)}finally{b.disabled=false}};
 $("lo").onclick=async()=>{clearTimeout(pushT);if(pending)await push();await sb.auth.signOut();user=null;lastSync=null;pending=false;
  try{localStorage.removeItem(KEY)}catch(e){}
  plan=load();$("ubar").style.display="none";$("apw").value="";$("auth").classList.add("show")};
@@ -223,7 +247,7 @@ async function onUser(u,fresh){
  if(error){flash("⚠ مش قادر يوصل للحساب",true)}
  else if(data&&data.data&&data.data.days){plan=data.data;lastSync=data.updated_at;try{localStorage.setItem(KEY,JSON.stringify(plan))}catch(e){}}
  else{plan={days:[]};try{localStorage.setItem(KEY,JSON.stringify(plan))}catch(e){}await push();if(!pending)toast("حسابك جاهز، ابدأ ضيف أيامك ومهامك ✨")}
- $("uem").textContent=u.email;$("ubar").style.display="flex";$("auth").classList.remove("show");render();
+ $("uem").textContent=(u.user_metadata&&u.user_metadata.username)||u.email;$("ubar").style.display="flex";$("auth").classList.remove("show");render();
 }
 async function pull(){
  if(!user||pending)return;
@@ -240,4 +264,5 @@ init();
 </script>
 </body>
 </html>
+
 
