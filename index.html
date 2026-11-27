@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>جدول المذاكرة | ٣١ يوم</title>
+<style>
+:root{--bg:#f6f3ee;--card:#fff;--ink:#23201c;--mute:#7a736b;--acc:#2f6f5e;--acc2:#e8f1ed;--line:#e6e0d7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif;line-height:1.6}
+header{max-width:720px;margin:0 auto;padding:28px 16px 8px}
+h1{margin:0 0 4px;font-size:26px}
+.sub{color:var(--mute);margin:0 0 16px}
+.bar{height:12px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}
+.stat{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-top:6px}
+main{max-width:720px;margin:0 auto;padding:8px 16px 80px}
+.week{margin:22px 0 8px;font-weight:700;color:var(--acc)}
+.day{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0}
+.day.today{border:2px solid var(--acc);box-shadow:0 2px 12px rgba(47,111,94,.15)}
+.day.done{background:var(--acc2)}
+.dh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.dh b{font-size:17px}.dh span{color:var(--mute);font-size:14px}
+.badge{background:var(--acc);color:#fff;border-radius:99px;font-size:12px;padding:1px 8px;margin-inline-start:8px}
+label{display:flex;gap:10px;align-items:center;padding:8px 0;cursor:pointer;border-top:1px dashed var(--line)}
+label:first-of-type{border-top:0}
+input{width:22px;height:22px;accent-color:var(--acc);flex:none}
+label.on span{text-decoration:line-through;color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;opacity:0;transition:.3s;z-index:20;max-width:90vw;text-align:center;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+canvas{position:fixed;inset:0;pointer-events:none;z-index:10}
+.reset{display:block;margin:30px auto 0;background:none;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:6px 14px;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+<h1>📅 جدول المذاكرة</h1>
+<p class="sub">٣١ يوم، ٣ مهام كل يوم. علّم على المهمة وخد حفلة 🎉</p>
+<div class="bar"><i id="fill"></i></div>
+<div class="stat"><span id="cnt"></span><span id="pct"></span></div>
+</header>
+<main id="app"></main>
+<canvas id="cv"></canvas>
+<div id="toast"></div>
+<script>
+const DAYS=[{"n": 1, "date": "الجمعة 27 نوفمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 2, "date": "السبت 28 نوفمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 3, "date": "الأحد 29 نوفمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 4, "date": "الإثنين 30 نوفمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 5, "date": "التلات 1 ديسمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 6, "date": "الأربع 2 ديسمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 7, "date": "الخميس 3 ديسمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 8, "date": "الجمعة 4 ديسمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 9, "date": "السبت 5 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Database: ساعة"]}, {"n": 10, "date": "الأحد 6 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Database: ساعة"]}, {"n": 11, "date": "الإثنين 7 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Database: ساعة"]}, {"n": 12, "date": "التلات 8 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Database: ساعة"]}, {"n": 13, "date": "الأربع 9 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Database: ساعة"]}, {"n": 14, "date": "الخميس 10 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Database: ساعة"]}, {"n": 15, "date": "الجمعة 11 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Database: ساعة"]}, {"n": 16, "date": "السبت 12 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Logic: ساعة"]}, {"n": 17, "date": "الأحد 13 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Logic: ساعة"]}, {"n": 18, "date": "الإثنين 14 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Logic: ساعة"]}, {"n": 19, "date": "التلات 15 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Logic: ساعة"]}, {"n": 20, "date": "الأربع 16 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Logic: ساعة"]}, {"n": 21, "date": "الخميس 17 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Logic: ساعة"]}, {"n": 22, "date": "الجمعة 18 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Software: ساعة"]}, {"n": 23, "date": "السبت 19 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Software: ساعة"]}, {"n": 24, "date": "الأحد 20 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Software: ساعة"]}, {"n": 25, "date": "الإثنين 21 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Software: ساعة"]}, {"n": 26, "date": "التلات 22 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Software: ساعة"]}, {"n": 27, "date": "الأربع 23 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Web: ساعة"]}, {"n": 28, "date": "الخميس 24 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Web: ساعة"]}, {"n": 29, "date": "الجمعة 25 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Web: ساعة"]}, {"n": 30, "date": "السبت 26 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Web: ساعة"]}, {"n": 31, "date": "الأحد 27 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Web: ساعة"]}];
+const START=new Date(2026,10,27);
+const KEY="study-plan-v1";
+let st=JSON.parse(localStorage.getItem(KEY)||"{}");
+const AR=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
+const JOKES=["ايوه يا وحش! 🔥","الدكتور لو شافك هيديك الدرجة النهائية 😂","برافو! كده الغلاسة خلصت 😎","اللي يذاكر يضحك آخر حاجة 🤓","مش ممكن! حد يلحقني 🤯","كمّل يا عم، انت ماشي زي الصاروخ 🚀","شاي وكنافة على ضمانتي 🍵","نص الكلية بقت في جيبك 💪","بطل بطل، سيبلنا حاجة نذاكرها 😅","اتعمل بشرف 🫡","ده انت جامد على فكرة 🦾","الإنجاز ده يستاهل قهوة ☕"];
+const FULL=["اليوم خلص كله! روح نام وانت مرتاح 😴🎉","٣ من ٣! انت اسطورة النهارده 👑","يوم كامل مخلّص، الكلية بتترعش 🫨"];
+function key(d,t){return d+"-"+t}
+function todayIdx(){const n=new Date();const a=new Date(n.getFullYear(),n.getMonth(),n.getDate());return Math.round((a-START)/864e5)+1}
+function render(){
+ const app=document.getElementById("app");app.innerHTML="";
+ const ti=todayIdx();let done=0,total=0;
+ DAYS.forEach(d=>{
+  if((d.n-1)%7==0){const w=document.createElement("div");w.className="week";w.textContent="الأسبوع "+AR(Math.floor((d.n-1)/7)+1);app.appendChild(w)}
+  const c=document.createElement("section");c.className="day";
+  const k=d.tasks.filter((_,i)=>st[key(d.n,i)]).length;
+  if(k==d.tasks.length)c.classList.add("done");
+  if(d.n==ti)c.classList.add("today");
+  c.innerHTML=`<div class="dh"><b>يوم ${AR(d.n)}${d.n==ti?'<em class="badge">النهارده</em>':''}</b><span>${d.date}</span></div>`;
+  d.tasks.forEach((t,i)=>{
+   total++;const on=!!st[key(d.n,i)];if(on)done++;
+   const l=document.createElement("label");if(on)l.className="on";
+   l.innerHTML=`<input type="checkbox" ${on?"checked":""}><span></span>`;
+   l.querySelector("span").textContent=t;
+   l.querySelector("input").addEventListener("change",e=>{
+    st[key(d.n,i)]=e.target.checked;localStorage.setItem(KEY,JSON.stringify(st));
+    if(e.target.checked){
+     const all=d.tasks.every((_,j)=>st[key(d.n,j)]);
+     toast(all?FULL[Math.floor(Math.random()*FULL.length)]:JOKES[Math.floor(Math.random()*JOKES.length)]);
+     boom(all?220:90);
+    }
+    const y=scrollY;render();scrollTo(0,y);
+   });
+   c.appendChild(l);
+  });
+  app.appendChild(c);
+ });
+ const b=document.createElement("button");b.className="reset";b.textContent="مسح كل العلامات";
+ b.onclick=()=>{if(confirm("متأكد؟")){st={};localStorage.removeItem(KEY);render()}};app.appendChild(b);
+ document.getElementById("fill").style.width=(done/total*100)+"%";
+ document.getElementById("cnt").textContent=AR(done)+" من "+AR(total)+" مهمة";
+ document.getElementById("pct").textContent=AR(Math.round(done/total*100))+"٪";
+}
+let tt;function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),2200)}
+const cv=document.getElementById("cv"),cx=cv.getContext("2d");let P=[],run=false;
+function size(){cv.width=innerWidth;cv.height=innerHeight}size();addEventListener("resize",size);
+function boom(n){
+ const em=["🎉","⭐","🔥","💪","😂","🍕"],col=["#2f6f5e","#e0a43a","#d9534f","#4a90d9","#8e6bbf"];
+ for(let i=0;i<n;i++)P.push({x:innerWidth/2,y:innerHeight*0.7,vx:(Math.random()-.5)*14,vy:-Math.random()*16-4,r:Math.random()*6+3,c:col[i%5],e:Math.random()<.15?em[i%6]:null,l:90+Math.random()*40});
+ if(!run){run=true;requestAnimationFrame(tick)}
+}
+function tick(){
+ cx.clearRect(0,0,cv.width,cv.height);
+ P=P.filter(p=>p.l-->0);
+ P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.4;p.vx*=.99;
+  if(p.e){cx.font="22px serif";cx.fillText(p.e,p.x,p.y)}else{cx.fillStyle=p.c;cx.fillRect(p.x,p.y,p.r,p.r*1.6)}});
+ if(P.length)requestAnimationFrame(tick);else{run=false;cx.clearRect(0,0,cv.width,cv.height)}
+}
+render();
+</script>
+</body>
+</html>
