@@ -30,12 +30,34 @@ label.on span{text-decoration:line-through;color:var(--mute)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 canvas{position:fixed;inset:0;pointer-events:none;z-index:10}
 .reset{display:block;margin:30px auto 0;background:none;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:6px 14px;cursor:pointer}
+
+.day{transition:background .3s,border-color .3s}
+.dh .x{background:none;border:0;color:var(--mute);cursor:pointer;font-size:13px;padding:2px 6px;border-radius:6px}
+.dh .x:hover{background:var(--line)}
+label{transition:opacity .3s}
+label span{flex:1;transition:color .3s}
+label .del{flex:none;background:none;border:0;color:var(--mute);cursor:pointer;font-size:16px;opacity:.5;padding:0 6px;border-radius:6px}
+label .del:hover{opacity:1;background:var(--line)}
+@keyframes pop{from{opacity:0;transform:translateY(-10px) scale(.97)}to{opacity:1;transform:none}}
+.fresh{animation:pop .38s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes out{to{opacity:0;transform:translateX(30px);height:0;padding:0;margin:0}}
+.gone{animation:out .25s ease forwards;overflow:hidden}
+.add{display:flex;gap:8px;margin-top:8px;padding-top:10px;border-top:1px dashed var(--line)}
+.add input[type=text]{flex:1;width:auto;height:auto;min-width:0;font:inherit;font-size:15px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);transition:border-color .2s,box-shadow .2s}
+.add input[type=text]:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 3px var(--acc2)}
+.add button,.addday{font:inherit;background:var(--acc);color:#fff;border:0;border-radius:10px;padding:8px 14px;cursor:pointer;transition:transform .15s,filter .2s}
+.add button:hover,.addday:hover{filter:brightness(1.1)}
+.add button:active,.addday:active{transform:scale(.95)}
+.addday{display:block;width:100%;margin:18px 0 0;padding:14px;font-size:16px;background:var(--acc2);color:var(--acc);border:2px dashed var(--acc)}
+.saved{font-size:12px;color:var(--acc);opacity:0;transition:opacity .4s}
+.saved.show{opacity:1}
+.empty{color:var(--mute);font-size:14px;padding:6px 0}
 </style>
 </head>
 <body>
 <header>
 <h1>📅 جدول المذاكرة</h1>
-<p class="sub">٣١ يوم، ٣ مهام كل يوم. علّم على المهمة وخد حفلة 🎉</p>
+<p class="sub" id="sub"></p><div class="saved" id="saved">✓ اتحفظ تلقائي</div>
 <div class="bar"><i id="fill"></i></div>
 <div class="stat"><span id="cnt"></span><span id="pct"></span></div>
 </header>
@@ -45,46 +67,76 @@ canvas{position:fixed;inset:0;pointer-events:none;z-index:10}
 <script>
 const DAYS=[{"n": 1, "date": "الجمعة 27 نوفمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 2, "date": "السبت 28 نوفمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 3, "date": "الأحد 29 نوفمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 4, "date": "الإثنين 30 نوفمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 5, "date": "التلات 1 ديسمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 6, "date": "الأربع 2 ديسمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 7, "date": "الخميس 3 ديسمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 8, "date": "الجمعة 4 ديسمبر", "tasks": ["فيديو CSS: نص ساعة", "تطبيق على CSS: ساعة", "مذاكرة Network: ساعة"]}, {"n": 9, "date": "السبت 5 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Database: ساعة"]}, {"n": 10, "date": "الأحد 6 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Database: ساعة"]}, {"n": 11, "date": "الإثنين 7 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Database: ساعة"]}, {"n": 12, "date": "التلات 8 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Database: ساعة"]}, {"n": 13, "date": "الأربع 9 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Database: ساعة"]}, {"n": 14, "date": "الخميس 10 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Database: ساعة"]}, {"n": 15, "date": "الجمعة 11 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Database: ساعة"]}, {"n": 16, "date": "السبت 12 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Logic: ساعة"]}, {"n": 17, "date": "الأحد 13 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Logic: ساعة"]}, {"n": 18, "date": "الإثنين 14 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Logic: ساعة"]}, {"n": 19, "date": "التلات 15 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Logic: ساعة"]}, {"n": 20, "date": "الأربع 16 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Logic: ساعة"]}, {"n": 21, "date": "الخميس 17 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Logic: ساعة"]}, {"n": 22, "date": "الجمعة 18 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Software: ساعة"]}, {"n": 23, "date": "السبت 19 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Software: ساعة"]}, {"n": 24, "date": "الأحد 20 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Software: ساعة"]}, {"n": 25, "date": "الإثنين 21 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Software: ساعة"]}, {"n": 26, "date": "التلات 22 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Software: ساعة"]}, {"n": 27, "date": "الأربع 23 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Web: ساعة"]}, {"n": 28, "date": "الخميس 24 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Web: ساعة"]}, {"n": 29, "date": "الجمعة 25 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Web: ساعة"]}, {"n": 30, "date": "السبت 26 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Web: ساعة"]}, {"n": 31, "date": "الأحد 27 ديسمبر", "tasks": ["فيديو JavaScript: حوالي ١٦ دقيقة", "تطبيق على JavaScript: ساعة", "مذاكرة Web: ساعة"]}];
 const START=new Date(2026,10,27);
-const KEY="study-plan-v1";
-let st=JSON.parse(localStorage.getItem(KEY)||"{}");
+const KEY="study-plan-v2",OLD="study-plan-v1";
 const AR=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
+const WD=["الأحد","الإثنين","التلات","الأربع","الخميس","الجمعة","السبت"],MO=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+const uid=()=>Math.random().toString(36).slice(2,9);
+function load(){
+ try{const s=localStorage.getItem(KEY);if(s){const p=JSON.parse(s);if(p&&p.days)return p}}catch(e){}
+ let old={};try{old=JSON.parse(localStorage.getItem(OLD)||"{}")}catch(e){}
+ return {days:DAYS.map(d=>({id:"d"+d.n,base:true,tasks:d.tasks.map((t,i)=>({id:"t"+d.n+"_"+i,t:t,done:!!old[d.n+"-"+i]}))}))};
+}
+let plan=load();
+let saveT;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(plan))}catch(e){}
+ const s=document.getElementById("saved");s.classList.add("show");clearTimeout(saveT);saveT=setTimeout(()=>s.classList.remove("show"),1500)}
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 const JOKES=["ايوه يا وحش! 🔥","الدكتور لو شافك هيديك الدرجة النهائية 😂","برافو! كده الغلاسة خلصت 😎","اللي يذاكر يضحك آخر حاجة 🤓","مش ممكن! حد يلحقني 🤯","كمّل يا عم، انت ماشي زي الصاروخ 🚀","شاي وكنافة على ضمانتي 🍵","نص الكلية بقت في جيبك 💪","بطل بطل، سيبلنا حاجة نذاكرها 😅","اتعمل بشرف 🫡","ده انت جامد على فكرة 🦾","الإنجاز ده يستاهل قهوة ☕"];
-const FULL=["اليوم خلص كله! روح نام وانت مرتاح 😴🎉","٣ من ٣! انت اسطورة النهارده 👑","يوم كامل مخلّص، الكلية بتترعش 🫨"];
-function key(d,t){return d+"-"+t}
+const FULL=["اليوم خلص كله! روح نام وانت مرتاح 😴🎉","كله خلص النهارده! انت اسطورة 👑","يوم كامل مخلّص، الكلية بتترعش 🫨"];
 function todayIdx(){const n=new Date();const a=new Date(n.getFullYear(),n.getMonth(),n.getDate());return Math.round((a-START)/864e5)+1}
+function label(n){const d=new Date(START.getFullYear(),START.getMonth(),START.getDate()+n-1);return WD[d.getDay()]+" "+d.getDate()+" "+MO[d.getMonth()]}
+let fresh=null,focusDay=null;
 function render(){
  const app=document.getElementById("app");app.innerHTML="";
  const ti=todayIdx();let done=0,total=0;
- DAYS.forEach(d=>{
-  if((d.n-1)%7==0){const w=document.createElement("div");w.className="week";w.textContent="الأسبوع "+AR(Math.floor((d.n-1)/7)+1);app.appendChild(w)}
+ plan.days.forEach((d,di)=>{
+  const n=di+1;
+  if(di%7==0){const w=document.createElement("div");w.className="week";w.textContent="الأسبوع "+AR(Math.floor(di/7)+1);app.appendChild(w)}
   const c=document.createElement("section");c.className="day";
-  const k=d.tasks.filter((_,i)=>st[key(d.n,i)]).length;
-  if(k==d.tasks.length)c.classList.add("done");
-  if(d.n==ti)c.classList.add("today");
-  c.innerHTML=`<div class="dh"><b>يوم ${AR(d.n)}${d.n==ti?'<em class="badge">النهارده</em>':''}</b><span>${d.date}</span></div>`;
-  d.tasks.forEach((t,i)=>{
-   total++;const on=!!st[key(d.n,i)];if(on)done++;
-   const l=document.createElement("label");if(on)l.className="on";
-   l.innerHTML=`<input type="checkbox" ${on?"checked":""}><span></span>`;
-   l.querySelector("span").textContent=t;
+  if(fresh===d.id)c.classList.add("fresh");
+  const k=d.tasks.filter(t=>t.done).length;
+  if(d.tasks.length&&k==d.tasks.length)c.classList.add("done");
+  if(n==ti)c.classList.add("today");
+  c.innerHTML=`<div class="dh"><b>يوم ${AR(n)}${n==ti?'<em class="badge">النهارده</em>':''}</b><span>${label(n)}${d.base?'':' <button class="x" title="امسح اليوم">🗑</button>'}</span></div>`;
+  const xb=c.querySelector(".x");
+  if(xb)xb.onclick=()=>{if(confirm("تمسح اليوم ده؟")){c.classList.add("gone");setTimeout(()=>{plan.days=plan.days.filter(x=>x.id!==d.id);save();render()},230)}};
+  if(!d.tasks.length){const e=document.createElement("div");e.className="empty";e.textContent="مفيش مهام لسه، ضيف أول مهمة 👇";c.appendChild(e)}
+  d.tasks.forEach(t=>{
+   total++;if(t.done)done++;
+   const l=document.createElement("label");l.className=(t.done?"on ":"")+(fresh===t.id?"fresh":"");
+   l.innerHTML=`<input type="checkbox" ${t.done?"checked":""}><span></span><button type="button" class="del" title="امسح المهمة">✕</button>`;
+   l.querySelector("span").textContent=t.t;
    l.querySelector("input").addEventListener("change",e=>{
-    st[key(d.n,i)]=e.target.checked;localStorage.setItem(KEY,JSON.stringify(st));
-    if(e.target.checked){
-     const all=d.tasks.every((_,j)=>st[key(d.n,j)]);
+    t.done=e.target.checked;save();
+    if(t.done){
+     const all=d.tasks.every(x=>x.done);
      toast(all?FULL[Math.floor(Math.random()*FULL.length)]:JOKES[Math.floor(Math.random()*JOKES.length)]);
      boom(all?220:90);
     }
     const y=scrollY;render();scrollTo(0,y);
    });
+   l.querySelector(".del").addEventListener("click",ev=>{ev.preventDefault();l.classList.add("gone");setTimeout(()=>{d.tasks=d.tasks.filter(x=>x.id!==t.id);save();const y=scrollY;render();scrollTo(0,y)},230)});
    c.appendChild(l);
   });
+  const f=document.createElement("form");f.className="add";
+  f.innerHTML=`<input type="text" placeholder="ضيف مهمة بتاعتك…" maxlength="120" enterkeyhint="done"><button type="submit">+ ضيف</button>`;
+  f.onsubmit=e=>{e.preventDefault();const inp=f.querySelector("input");const v=inp.value.trim();if(!v)return;
+   const t={id:"t"+uid(),t:v,done:false};d.tasks.push(t);fresh=t.id;focusDay=d.id;save();const y=scrollY;render();scrollTo(0,y);fresh=null;};
+  f.dataset.day=d.id;
+  c.appendChild(f);
   app.appendChild(c);
  });
+ const ad=document.createElement("button");ad.className="addday";ad.textContent="➕ ضيف يوم جديد";
+ ad.onclick=()=>{const d={id:"d"+uid(),base:false,tasks:[]};plan.days.push(d);fresh=d.id;focusDay=d.id;save();render();
+  const el=document.querySelector('form[data-day="'+d.id+'"]');if(el)el.scrollIntoView({behavior:"smooth",block:"center"});fresh=null;};
+ app.appendChild(ad);
  const b=document.createElement("button");b.className="reset";b.textContent="مسح كل العلامات";
- b.onclick=()=>{if(confirm("متأكد؟")){st={};localStorage.removeItem(KEY);render()}};app.appendChild(b);
- document.getElementById("fill").style.width=(done/total*100)+"%";
+ b.onclick=()=>{if(confirm("متأكد؟ ده هيشيل علامات الصح بس، المهام هتفضل.")){plan.days.forEach(d=>d.tasks.forEach(t=>t.done=false));save();render()}};app.appendChild(b);
+ if(focusDay){const el=document.querySelector('form[data-day="'+focusDay+'"] input');if(el)el.focus({preventScroll:true});focusDay=null}
+ document.getElementById("fill").style.width=(total?done/total*100:0)+"%";
  document.getElementById("cnt").textContent=AR(done)+" من "+AR(total)+" مهمة";
- document.getElementById("pct").textContent=AR(Math.round(done/total*100))+"٪";
+ document.getElementById("pct").textContent=AR(total?Math.round(done/total*100):0)+"٪";
+ document.getElementById("sub").textContent=AR(plan.days.length)+" يوم. علّم على المهمة وخد حفلة 🎉 وتقدر تضيف أيام ومهام بتاعتك.";
 }
 let tt;function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),2200)}
 const cv=document.getElementById("cv"),cx=cv.getContext("2d");let P=[],run=false;
