@@ -135,7 +135,7 @@ function label(n){const d=new Date(START.getFullYear(),START.getMonth(),START.ge
 let fresh=null,focusDay=null;
 function render(){
  const app=document.getElementById("app");app.innerHTML="";
- const ti=todayIdx();let done=0,total=0;
+ const ti=plan.days.findIndex(d=>d.tasks.some(t=>!t.done))+1;let done=0,total=0;
  plan.days.forEach((d,di)=>{
   const n=di+1;
   if(di%7==0){const w=document.createElement("div");w.className="week";w.textContent="الأسبوع "+AR(Math.floor(di/7)+1);app.appendChild(w)}
@@ -144,7 +144,7 @@ function render(){
   const k=d.tasks.filter(t=>t.done).length;
   if(d.tasks.length&&k==d.tasks.length)c.classList.add("done");
   if(n==ti)c.classList.add("today");
-  c.innerHTML=`<div class="dh"><b>يوم ${AR(n)}${n==ti?'<em class="badge">النهارده</em>':''}</b><span>${label(n)}${d.base?'':' <button class="x" title="امسح اليوم">🗑</button>'}</span></div>`;
+  c.innerHTML=`<div class="dh"><b>يوم ${AR(n)}${n==ti?'<em class="badge">النهارده</em>':''}</b><span>${d.base?'':' <button class="x" title="امسح اليوم">🗑</button>'}</span></div>`;
   const xb=c.querySelector(".x");
   if(xb)xb.onclick=()=>{if(confirm("تمسح اليوم ده؟")){c.classList.add("gone");setTimeout(()=>{plan.days=plan.days.filter(x=>x.id!==d.id);save();render()},230)}};
   if(!d.tasks.length){const e=document.createElement("div");e.className="empty";e.textContent="مفيش مهام لسه، ضيف أول مهمة 👇";c.appendChild(e)}
